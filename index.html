@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CCAvenue API Kit + JSON/XML Validator + AES Encrypt/Decrypt + SHA-256 Hash</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+<style>
+    :root {
+        --bg: #0f1218;
+        --bg-grad-1: #10141c;
+        --bg-grad-2: #161c2b;
+        --panel: #1a1f2b;
+        --panel-alt: #12161f;
+        --border: #2a3142;
+        --text: #e9ecf3;
+        --muted: #92a0b8;
+        --accent: #4f8cff;
+        --accent2: #34c78e;
+        --accent-soft: rgba(79,140,255,0.12);
+        --danger: #ff5d6c;
+        --danger-soft: rgba(255,93,108,0.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        padding: 32px 20px 60px;
+        margin: 0;
+        background:
+            radial-gradient(900px 500px at 8% -8%, rgba(79,140,255,0.16), transparent 60%),
+            radial-gradient(700px 500px at 100% 0%, rgba(52,199,142,0.10), transparent 55%),
+            radial-gradient(1200px 600px at 10% -10%, var(--bg-grad-2), var(--bg-grad-1) 60%), var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+    }
+    .header-wrap {
+        max-width: 900px;
+        margin: 0 auto 24px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+    }
+    .header-icon {
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 20px rgba(79,140,255,0.35);
+        font-size: 20px;
+    }
+    h2 {
+        color: var(--text);
+        font-size: 21px;
+        font-weight: 700;
+        margin: 0;
+        letter-spacing: 0.01em;
+        line-height: 1.35;
+    }
+    h2 span { color: var(--accent); }
+    h2 .subtitle {
+        display: block;
+        color: var(--muted);
+        font-size: 12.5px;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-top: 2px;
+    }
+    h3 { color: var(--text); font-size: 17px; margin-top: 0; }
+    h4 { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
+
+    .tab {
+        max-width: 900px;
+        margin: 0 auto 18px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 8px;
+    }
+    .tab button {
+        flex: 1 1 auto;
+        padding: 10px 16px;
+        margin: 0;
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+        font-weight: 600;
+        transition: all 0.18s ease;
+    }
+    .tab button:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+    .tab button.active-main {
+        background: linear-gradient(135deg, var(--accent), #6aa4ff);
+        color: #fff;
+        box-shadow: 0 4px 14px rgba(79,140,255,0.35);
+    }
+
+    .tabcontent {
+        display: none;
+        border: 1px solid var(--border);
+        padding: 26px;
+        margin-top: 10px;
+        background: linear-gradient(180deg, var(--panel), var(--panel) 60%, var(--panel-alt));
+        border-radius: 14px;
+        max-width: 900px;
+        margin-left: auto;
+        margin-right: auto;
+        box-shadow: 0 10px 34px rgba(0,0,0,0.3);
+        animation: fadeIn 0.22s ease;
+    }
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin: 14px 0 6px;
+    }
+    input, select, textarea {
+        width: 100%;
+        padding: 10px 12px;
+        margin: 0 0 4px;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--panel-alt);
+        color: var(--text);
+        font-size: 14px;
+        font-family: "SF Mono", Consolas, monospace;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    select { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    input:hover, select:hover, textarea:hover { border-color: #3a4256; }
+    input:focus, select:focus, textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    table { width: 100%; margin-top: 10px; border-collapse: collapse; }
+    td { padding: 8px; border: 1px solid var(--border); font-size: 13px; }
+
+    pre {
+        background: var(--panel-alt);
+        border: 1px solid var(--border);
+        padding: 14px;
+        border-radius: 8px;
+        white-space: pre-wrap;
+        color: var(--text);
+        font-size: 13px;
+    }
+
+    button {
+        background: linear-gradient(135deg, var(--accent), #6aa4ff);
+        color: white;
+        border: none;
+        cursor: pointer;
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        transition: transform 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+        box-shadow: 0 4px 14px rgba(79,140,255,0.25);
+    }
+    button:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(79,140,255,0.35); }
+    button:active { transform: translateY(0); }
+
+    .valid { background: rgba(52,199,142,0.12); border: 1px solid var(--accent2); color: #8ef0c6; padding: 12px; border-radius: 8px; }
+    .invalid { background: var(--danger-soft); border: 1px solid var(--danger); color: #ffb3ba; padding: 12px; border-radius: 8px; }
+
+    /* ===== Sub-tabs inside Encrypt/Decrypt ===== */
+    .subtab-nav {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--border);
+        padding-bottom: 14px;
+    }
+    .subtab-btn {
+        background: var(--panel-alt);
+        color: var(--muted);
+        border: 1px solid var(--border);
+        padding: 9px 16px;
+        border-radius: 8px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+    .subtab-btn:hover { color: var(--text); border-color: var(--accent); }
+    .subtab-btn.active {
+        background: linear-gradient(135deg, var(--accent2), #4fe0ab);
+        color: #0f1218;
+        border-color: var(--accent2);
+        box-shadow: 0 4px 14px rgba(52,199,142,0.3);
+    }
+    .subtabcontent { display: none; }
+
+    .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .btn-secondary {
+        background: transparent;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        box-shadow: none;
+    }
+    .btn-secondary:hover { color: var(--text); opacity: 1; border-color: var(--accent); box-shadow: none; transform: none; }
+
+    .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .keylen { font-size: 11px; margin: 2px 0 4px; font-weight: 600; }
+    .keylen.ok { color: var(--accent2); }
+    .keylen.bad { color: var(--danger); }
+    .error256 {
+        color: #ffb3ba;
+        background: var(--danger-soft);
+        border: 1px solid var(--danger);
+        font-size: 13px;
+        margin-top: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        display: none;
+    }
+    .divider { border: none; border-top: 1px solid var(--border); margin: 22px 0; }
+</style>
+</head>
+<body>
+
+<div class="header-wrap">
+    <div class="header-icon">🔐</div>
+    <h2>CCAvenue API Kit <span>+</span> AES Encrypt/Decrypt Tool <span>+</span> JSON/XML Validator <span>+</span> SHA-256 Hash
+        <span class="subtitle">Payment gateway integration &amp; testing toolkit</span>
+    </h2>
+</div>
+
+<div class="tab">
+  <button class="active-main" onclick="openTab('encryptTab', this)">Encrypt / Decrypt</button>
+  <button onclick="openTab('apiTab', this)">API Call</button>
+  <button onclick="openTab('jsonValidatorTab', this)">JSON/XML Validator</button>
+  <button onclick="openTab('customTab', this)">Custom Payload</button>
+  <button onclick="openTab('hashTab', this)">Generate Hash</button>
+</div>
+
+<!-- ================= ENCRYPT/DECRYPT TAB ================= -->
+<div id="encryptTab" class="tabcontent">
+    <h3>Encryption / Decryption</h3>
+
+    <div class="subtab-nav">
+        <button class="subtab-btn active" onclick="openSubTab('cbc128SubTab', this)">1. AES-CBC 128</button>
+        <button class="subtab-btn" onclick="openSubTab('gcm256SubTab', this)">2. AES-GCM 256</button>
+    </div>
+
+    <!-- ---- Sub-tab 1: AES-CBC 128 (original, unchanged logic) ---- -->
+    <div id="cbc128SubTab" class="subtabcontent" style="display:block;">
+        <label>Working Key:</label>
+        <input type="text" id="workingKey">
+
+        <label>Mode:</label>
+        <select id="mode">
+            <option value="encrypt">Encrypt</option>
+            <option value="decrypt">Decrypt</option>
+        </select>
+
+        <label>Input Text:</label>
+        <textarea id="inputText" rows="5"></textarea>
+
+        <button onclick="processAES()">Process</button>
+
+        <h4 style="margin-top:18px;">Result:</h4>
+        <textarea id="resultText" rows="5" readonly></textarea>
+    </div>
+
+    <!-- ---- Sub-tab 2: AES-GCM 256 (new) ---- -->
+    <div id="gcm256SubTab" class="subtabcontent" style="display:none;">
+        <label>Working Key:</label>
+        <input type="text" id="workingKey256" autocomplete="off">
+        <div class="keylen" id="keyLenMsg256"></div>
+
+        <label>Mode:</label>
+        <select id="mode256">
+            <option value="encrypt">Encrypt</option>
+            <option value="decrypt">Decrypt</option>
+        </select>
+
+        <label>Input Text:</label>
+        <textarea id="inputText256" rows="5"></textarea>
+
+        <div class="row">
+            <button onclick="processAES256()">Process</button>
+            <button class="btn-secondary" onclick="clearAll256()">Clear All</button>
+        </div>
+
+        <h4 style="margin-top:18px;">Result:</h4>
+        <textarea id="resultText256" rows="5" readonly></textarea>
+
+        <div class="error256" id="errBox256"></div>
+    </div>
+</div>
+
+<!-- ================= API CALL TAB ================= -->
+<div id="apiTab" class="tabcontent">
+    <h3>API Call</h3>
+
+    <label>Environment:</label>
+    <select id="environment" onchange="updateActionURL()">
+        <option value="staging">Staging</option>
+        <option value="production">Production</option>
+    </select>
+
+    <form id="apiForm" method="post" target="_blank">
+
+        <label>Command:</label>
+        <input list="commandOptions" id="commandSelect" name="command" placeholder="Select command…" oninput="updateSampleRequest()">
+        <datalist id="commandOptions">
+            <option value="orderStatusTracker">
+            <option value="orderLookup">
+            <option value="refundOrder">
+            <option value="generateInvoice">
+            <option value="generateQuickInvoice">
+            <option value="payIdDetails">
+            <option value="payoutSummary">
+            <option value="getRefundDetails">
+        </datalist>
+
+        <label>Request Type:</label>
+        <select id="requestType" name="request_type" onchange="updateSampleRequest()">
+            <option value="JSON">JSON</option>
+            <option value="XML">XML</option>
+            <option value="STRING">STRING</option>
+        </select>
+
+        <label>Response Type:</label>
+        <select id="responseType" name="response_type">
+            <option value="JSON">JSON</option>
+            <option value="XML">XML</option>
+            <option value="STRING">STRING</option>
+        </select>
+
+        <label>Enc Request:</label>
+        <input type="text" name="enc_request">
+
+        <label>Access Code:</label>
+        <input type="text" name="access_code">
+
+        <label>Version:</label>
+        <input type="text" name="version" value="1.2">
+
+        <button type="submit">Submit</button>
+    </form>
+
+    <h4 style="margin-top:18px;">Sample Request</h4>
+    <pre id="sampleRequest" tabindex="0"></pre>
+</div>
+
+<!-- ================= JSON/XML VALIDATOR TAB ================= -->
+<div id="jsonValidatorTab" class="tabcontent">
+    <h3>JSON/XML Validator</h3>
+    <textarea id="jsonInput" rows="8" placeholder="Paste JSON or XML here…"></textarea>
+    <button onclick="validateInput()">Validate</button>
+    <div id="result" style="margin-top:14px;"></div>
+</div>
+
+<!-- ================= CUSTOM PAYLOAD TAB ================= -->
+<div id="customTab" class="tabcontent">
+    <h3>Custom Payload Redirect</h3>
+
+    <label>Bank URL:</label>
+    <input type="text" id="bankUrl">
+
+    <label>Merchant Code:</label>
+    <input type="text" id="merchantcode">
+
+    <label>Encparam:</label>
+    <textarea id="encparam" rows="6"></textarea>
+
+    <button onclick="redirectToBank()">Submit</button>
+
+    <form id="redirectForm" method="POST" style="display:none;">
+        <input type="hidden" name="merchantcode">
+        <input type="hidden" name="encparam">
+    </form>
+</div>
+
+<!-- ================= SHA-256 HASH TAB ================= -->
+<div id="hashTab" class="tabcontent">
+    <h3>SHA-256 Hash Generator</h3>
+
+    <label>Working Key:</label>
+    <input type="text" id="hashWorkingKey">
+
+    <label>Access Code:</label>
+    <input type="text" id="hashAccessCode">
+
+    <button onclick="generateHash()">Generate Hash</button>
+
+    <p style="color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:0.05em; margin-top:18px;">Generated Hash:</p>
+    <pre id="hashOutput"></pre>
+</div>
+
+<script>
+/* ================= TAB CONTROL ================= */
+function openTab(tabName, btn) {
+    document.querySelectorAll(".tabcontent").forEach(t => t.style.display = "none");
+    document.getElementById(tabName).style.display = "block";
+    document.querySelectorAll(".tab > button").forEach(b => b.classList.remove("active-main"));
+    if (btn) btn.classList.add("active-main");
+}
+
+/* ================= SUB-TAB CONTROL (Encrypt/Decrypt section) ================= */
+function openSubTab(subTabName, btn) {
+    document.querySelectorAll("#encryptTab .subtabcontent").forEach(t => t.style.display = "none");
+    document.getElementById(subTabName).style.display = "block";
+    document.querySelectorAll("#encryptTab .subtab-btn").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+}
+
+/* ================= UPDATE API URL ================= */
+function updateActionURL() {
+    const env = document.getElementById("environment").value;
+    document.getElementById("apiForm").action =
+        env === "staging"
+            ? "https://apitest.ccavenue.com/apis/servlet/DoWebTrans"
+            : "https://api.ccavenue.com/apis/servlet/DoWebTrans";
+}
+
+/* ================= AES ENCRYPT/DECRYPT (AES-CBC 128, unchanged) ================= */
+function processAES() {
+    try {
+        const key = document.getElementById("workingKey").value;
+        const text = document.getElementById("inputText").value;
+        const mode = document.getElementById("mode").value;
+
+        const keyHash = CryptoJS.MD5(key).toString();
+        const iv = CryptoJS.enc.Hex.parse("000102030405060708090a0b0c0d0e0f");
+
+        let result;
+        if (mode === "encrypt") {
+            const enc = CryptoJS.AES.encrypt(text, CryptoJS.enc.Hex.parse(keyHash), {
+                iv,
+                mode: CryptoJS.mode.CBC,
+                padding: CryptoJS.pad.Pkcs7
+            });
+            result = enc.ciphertext.toString(CryptoJS.enc.Hex);
+
+        } else {
+            const decrypted = CryptoJS.AES.decrypt(
+                { ciphertext: CryptoJS.enc.Hex.parse(text) },
+                CryptoJS.enc.Hex.parse(keyHash),
+                { iv, mode: CryptoJS.mode.CBC, padding: CryptoJS.pad.Pkcs7 }
+            );
+            result = decrypted.toString(CryptoJS.enc.Utf8);
+        }
+
+        document.getElementById("resultText").value = result;
+    } catch (e) {
+        alert("Error: " + e.message);
+    }
+}
+
+/* ================= AES ENCRYPT/DECRYPT (AES-GCM 256, new) ================= */
+function showError256(msg) {
+    const box = document.getElementById('errBox256');
+    box.textContent = msg;
+    box.style.display = 'block';
+}
+function clearError256() {
+    document.getElementById('errBox256').style.display = 'none';
+}
+function keyBytes256() {
+    const raw = document.getElementById('workingKey256').value;
+    const bytes = new TextEncoder().encode(raw);
+    const msg = document.getElementById('keyLenMsg256');
+    if (bytes.length === 16 || bytes.length === 24 || bytes.length === 32) {
+        msg.textContent = bytes.length + ' bytes — valid AES key length.';
+        msg.className = 'keylen ok';
+    } else {
+        msg.textContent = bytes.length + ' bytes — AES needs 16, 24, or 32 bytes. Your working key length looks off.';
+        msg.className = 'keylen bad';
+    }
+    return bytes;
+}
+document.getElementById('workingKey256').addEventListener('input', keyBytes256);
+
+function bytesToHex256(bytes) {
+    return Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function hexToBytes256(hex) {
+    hex = hex.trim();
+    if (hex.length % 2 !== 0) throw new Error('Hex string has an odd length — check for missing characters.');
+    const out = new Uint8Array(hex.length / 2);
+    for (let i = 0; i < hex.length; i += 2) {
+        out[i / 2] = parseInt(hex.substr(i, 2), 16);
+    }
+    return out;
+}
+
+async function importKey256() {
+    const kb = keyBytes256();
+    if (kb.length !== 16 && kb.length !== 24 && kb.length !== 32) {
+        throw new Error('Working key must be 16, 24, or 32 bytes long for AES. Yours is ' + kb.length + ' bytes.');
+    }
+    return crypto.subtle.importKey('raw', kb, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+}
+
+async function processAES256() {
+    clearError256();
+    try {
+        const text = document.getElementById('inputText256').value;
+        const mode = document.getElementById('mode256').value;
+        const key = await importKey256();
+
+        if (mode === 'encrypt') {
+            if (!text) { showError256('Enter some text to encrypt.'); return; }
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const encoded = new TextEncoder().encode(text);
+            const cipherBuf = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, encoded);
+            const result = bytesToHex256(iv) + bytesToHex256(new Uint8Array(cipherBuf));
+            document.getElementById('resultText256').value = result;
+        } else {
+            const input = text.trim();
+            if (!input || input.length < 24) { showError256('Paste a valid encrypted hex string (must include the 24-character IV prefix).'); return; }
+            const ivHex = input.substring(0, 24);
+            const cipherHex = input.substring(24);
+            const iv = hexToBytes256(ivHex);
+            const cipherBytes = hexToBytes256(cipherHex);
+            const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv, tagLength: 128 }, key, cipherBytes);
+            document.getElementById('resultText256').value = new TextDecoder().decode(plainBuf);
+        }
+    } catch (e) {
+        showError256((document.getElementById('mode256').value === 'encrypt' ? 'Encryption' : 'Decryption') + ' failed: ' + e.message);
+    }
+}
+
+function clearAll256() {
+    ['inputText256','resultText256'].forEach(id => document.getElementById(id).value = '');
+    clearError256();
+}
+
+/* ================= CUSTOM REDIRECT ================= */
+function redirectToBank() {
+    const form = document.getElementById("redirectForm");
+    form.action = document.getElementById("bankUrl").value;
+    form.merchantcode.value = document.getElementById("merchantcode").value;
+    form.encparam.value = document.getElementById("encparam").value;
+    form.submit();
+}
+
+/* ================= SHA-256 ================= */
+async function generateHash() {
+    const wk = document.getElementById("hashWorkingKey").value;
+    const ac = document.getElementById("hashAccessCode").value;
+
+    const data = new TextEncoder().encode(wk + ac);
+    const hash = await crypto.subtle.digest("SHA-256", data);
+
+    document.getElementById("hashOutput").textContent =
+        [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+
+/* ================= JSON/XML VALIDATOR ================= */
+function validateInput() {
+    const input = document.getElementById("jsonInput").value.trim();
+    const result = document.getElementById("result");
+
+    if (!input) {
+        result.innerHTML = "<div class='invalid'>Enter JSON or XML.</div>";
+        return;
+    }
+
+    if (input.startsWith("{") || input.startsWith("[")) {
+        try {
+            const parsed = JSON.parse(input);
+            result.innerHTML = `<div class='valid'><b>Valid JSON</b><pre>${JSON.stringify(parsed, null, 4)}</pre></div>`;
+        } catch (e) {
+            result.innerHTML = `<div class='invalid'><b>Invalid JSON</b><br>${e}</div>`;
+        }
+        return;
+    }
+
+    if (input.startsWith("<")) {
+        let parser = new DOMParser();
+        let xml = parser.parseFromString(input, "text/xml");
+
+        if (xml.getElementsByTagName("parsererror").length) {
+            result.innerHTML = `<div class='invalid'><b>Invalid XML</b><pre>${xml.getElementsByTagName("parsererror")[0].textContent}</pre></div>`;
+        } else {
+            result.innerHTML = `<div class='valid'><b>Valid XML</b></div>`;
+        }
+        return;
+    }
+
+    result.innerHTML = "<div class='invalid'>Enter valid JSON or XML.</div>";
+}
+
+/* ================= SAMPLE REQUESTS ================= */
+const sampleRequests = {
+    orderStatusTracker: {
+        JSON: `{
+    "reference_no": "114073382515",
+    "order_no": "5744476452"
+}`,
+        XML: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Order_Status_Query order_no="5744476452" reference_no="114073382515"/>`,
+        STRING: `114073382515|5744476452|`
+    },
+
+    refundOrder: {
+        JSON: `{
+"reference_no":"114100662966",
+"refund_amount":"1.0",
+"refund_ref_no":"Test123"
+}`,
+        XML: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Refund_Order_Query reference_no="114100662966" refund_amount="1.0" refund_ref_no="Test123">
+</Refund_Order_Query>`,
+        STRING: `114100662966|1.00|Test123|`
+    },
+
+    orderLookup: {
+        JSON: `{
+"order_no": "485902406",
+"reference_no":"114100662966",
+"order_email": "chandrakant.patil@avenues.info",
+"order_bill_tel": "9595226054",
+"order_country": "India",
+"from_date": "01-11-2025",
+"to_date": "22-11-2025",
+"order_max_amount": "10.00",
+"order_min_amount": "1.00",
+"order_status": "Shipped",
+"order_fraud_status": "NA",
+"order_currency": "INR",
+"order_type": "OT-ORD",
+"page_number":1
+}`,
+        XML: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Order_Lookup_Query>
+<order_no>485902406</order_no>
+<reference_no>114100662966</reference_no>
+<order_email>chandrakant.patil@avenues.info</order_email>
+<order_bill_tel>9595226054</order_bill_tel>
+<order_country>India</order_country>
+<from_date>01-11-2025</from_date>
+<to_date>22-11-2025</to_date>
+<order_max_amount>10.00</order_max_amount>
+<order_min_amount>1.00</order_min_amount>
+<order_status>Shipped</order_status>
+<order_fraud_status>NA</order_fraud_status>
+<order_currency>INR</order_currency>
+<order_type>OT-ORD</order_type>
+<page_number>1</page_number>
+</Order_Lookup_Query>`
+    },
+
+    generateInvoice: {
+        JSON: `{
+    "customer_name": "Shubham",
+    "customer_email_id": "shubham.padwal@gmail.com",
+    "customer_email_subject": "Test",
+    "customer_mobile_no": "1234567890",
+    "currency": "INR",
+    "valid_for": "2",
+    "valid_type": "days",
+    "item_List": [
+        {
+            "name": "ITEM",
+            "description": "Test",
+            "quantity": "3",
+            "unit_cost": "1.00"
+        }
+    ],
+    "merchant_reference_no": 1,
+    "sms_content": "PlspayyourLegalEntity_Namebill#Invoice_IDforInvoice_Currency Invoice_Amount online at Pay_Link."
+}`,
+        XML: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Generate_Invoice_Query>
+    <customer_name>Shubham</customer_name>
+    <customer_email_id>shubham.padwal@gmail.com</customer_email_id>
+    <customer_email_subject>Test</customer_email_subject>
+    <customer_mobile_no>1234567890</customer_mobile_no>
+    <currency>INR</currency>
+    <valid_for>2</valid_for>
+    <valid_type>days</valid_type>
+
+    <item_List>
+        <item>
+            <name>ITEM</name>
+            <description>FIRST</description>
+            <unit_cost>1.00</unit_cost>
+            <quantity>3</quantity>
+        </item>
+    </item_List>
+
+    <merchant_reference_no>1</merchant_reference_no>
+    <merchant_reference_no1>2</merchant_reference_no1>
+    <merchant_reference_no2>3</merchant_reference_no2>
+    <merchant_reference_no3>4</merchant_reference_no3>
+    <merchant_reference_no4>5</merchant_reference_no4>
+
+    <sms_content>
+        Pls pay your LegalEntity_Name bill #Invoice_ID for Invoice_Amount online at Pay_Link.
+    </sms_content>
+</Generate_Invoice_Query>`
+            },
+
+    generateQuickInvoice: {
+        JSON: `{
+    "customer_name": "Shubham",
+    "bill_delivery_type": "both",
+    "customer_mobile_no": 1234567890,
+    "customer_email_id": "shubham.padwal@gmail.com",
+    "customer_email_subject": "Test",
+    "invoice_description": "Test",
+    "currency": "INR",
+    "valid_for": 2,
+    "valid_type": "days",
+    "amount": 10,
+    "merchant_reference_no": 1,
+    "merchant_reference_no1": 2,
+    "merchant_reference_no2": 3,
+    "merchant_reference_no3": 4,
+    "merchant_reference_no4": 5,
+    "terms_and_conditions": "terms and condition",
+    "sms_content": "Pls call 022-2121212121topayyourLegalEntity_Namebill# Invoice_IDfor Invoice_CurrencyInvoice_AmountorpayonlineatPay_Link."
+}`,
+        XML: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Generate_Invoice_Query>
+    <customer_name>Shubham</customer_name>
+    <bill_delivery_type>BOTH</bill_delivery_type>
+    <customer_mobile_no>1234567890</customer_mobile_no>
+    <customer_email_id>S\shubham.padwal@gmail.com</customer_email_id>
+    <customer_email_subject>Test</customer_email_subject>
+    <invoice_description>Test</invoice_description>
+    <currency>INR</currency>
+    <valid_for>2</valid_for>
+    <valid_type>days</valid_type>
+    <amount>1.0</amount>
+    <merchant_reference_no>1</merchant_reference_no>
+    <merchant_reference_no1>2</merchant_reference_no1>
+    <merchant_reference_no2>3</merchant_reference_no2>
+    <merchant_reference_no3>4</merchant_reference_no3>
+    <merchant_reference_no4>5</merchant_reference_no4>
+    <sms_content>Pls pay your LegalEntity_Name bill # Invoice_ID for Invoice_CurrencyInvoice_Amount online at Pay_Link.</sms_content>
+</Generate_Invoice_Query>`,
+        STRING: `Shubham|INR|2|days|1.00|SMS|1|2|3|||1234567890|Plscall 022-2121212121topayyourLegalEntity_Namebill# Invoice_ID for Invoice_Currency Invoice_Amount or pay online at Pay_Link.|shubham.padwal@gmail.com|test invoice mail|this invoice
+generate for testing||`
+    },
+
+    /* ================= NEWLY ADDED APIs ================= */
+
+    payIdDetails: {
+        JSON: `{
+  "pay_id": "1410313848",
+  "page_number": 1
+}`,
+        XML: `<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<pay_id_details_query>
+<pay_id>1410313848</pay_id>
+<page_number>1</page_number>
+</pay_id_details_query>`,
+        STRING: `1410313848|1|`
+    },
+
+    payoutSummary: {
+        JSON: `{
+  "settlement_date": "06-01-2025"
+}`,
+        XML: `<?xml version='1.0' encoding='UTF-8' standalone='yes'?>
+<payout_summary_query>
+<settlement_date>06-01-2025</settlement_date>
+</payout_summary_query>`
+    },
+
+    getRefundDetails: {
+        JSON: `{
+  "reference_no": "113719682013"
+}`,
+        XML: `<?xml version='1.0' ?>
+<RefundDetails_Query reference_no='113719682013'> </RefundDetails_Query>`,
+        STRING: `113719682013|`
+    }
+};
+
+/* ================= UPDATE SAMPLE REQUEST ================= */
+function updateSampleRequest() {
+    const cmd = document.getElementById("commandSelect").value.trim();
+    const type = document.getElementById("requestType").value;
+
+    const box = document.getElementById("sampleRequest");
+
+    if (cmd === "orderLookup" && type === "STRING") {
+        box.textContent = "STRING format is NOT available for this command.";
+        return;
+    }
+
+    if (sampleRequests[cmd] && sampleRequests[cmd][type]) {
+        box.textContent = sampleRequests[cmd][type];
+    } else {
+        box.textContent = "No sample available for this command / request type.";
+    }
+}
+
+/* ================= CTRL+A FIX FOR SAMPLE REQUEST ONLY ================= */
+document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey && e.key === "a") {
+        const active = document.activeElement;
+
+        if (active && active.id === "sampleRequest") {
+            e.preventDefault();
+
+            const range = document.createRange();
+            range.selectNodeContents(active);
+
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+        }
+    }
+});
+
+/* Default tab */
+openTab("encryptTab", document.querySelector(".tab > button"));
+updateActionURL();
+</script>
+
+</body>
+</html>
